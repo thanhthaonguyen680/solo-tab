@@ -28,9 +28,16 @@ const vi = {
     browse: "Xem kho bài",
     perMonth: (price: number) => `${formatVnd(price)}/tháng`,
     latestEyebrow: "Mới cập nhật",
-    latestTitle: "Danh sách bài",
-    /** Nút hiện thêm bài ở cuối danh sách trang chủ */
+    latestTitle: "Bài mới thêm",
+    /** Nút ở cuối mục bài mới trên trang chủ → trang danh sách */
+    all: (n: number) => `Xem tất cả ${n} bài →`,
+    /** Nút hiện thêm bài ở cuối trang danh sách */
     more: (left: number) => `Xem thêm (còn ${left} bài)`,
+  },
+  library: {
+    eyebrow: "Kho bài",
+    title: "Danh sách bài",
+    description: "Tất cả tab guitar solo & melody trên SoloTab — sắp xếp theo bài mới, độ khó.",
   },
   browser: {
     search: "Tìm bài",
@@ -114,8 +121,14 @@ const en: Dict = {
     browse: "Browse tabs",
     perMonth: (price) => `${formatVnd(price)}/month`,
     latestEyebrow: "Just added",
-    latestTitle: "All tabs",
+    latestTitle: "Latest tabs",
+    all: (n) => `See all ${n} tabs →`,
     more: (left) => `Show more (${left} left)`,
+  },
+  library: {
+    eyebrow: "Library",
+    title: "All tabs",
+    description: "Every guitar solo & melody tab on SoloTab — sort by newest or difficulty.",
   },
   browser: {
     search: "Search songs",
@@ -184,6 +197,7 @@ export const dict: Record<Lang, Dict> = { vi, en };
 /** Đường dẫn của từng loại trang theo ngôn ngữ */
 export const paths = {
   home: (lang: Lang) => (lang === "en" ? "/en" : "/"),
+  library: (lang: Lang) => (lang === "en" ? "/en/solo" : "/solo"),
   song: (lang: Lang, slug: string) => (lang === "en" ? `/en/${slug}` : `/${slug}`),
   author: (lang: Lang, id: number | string) => (lang === "en" ? `/en/author/${id}` : `/tac-gia/${id}`),
   contribute: (lang: Lang) => (lang === "en" ? "/en/contribute" : "/dong-gop"),

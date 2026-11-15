@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { buttonPrimary, buttonSecondary } from "@/components/buttons";
-import { SongList } from "@/components/SongList";
+import { SongCard } from "@/components/SongCard";
 import { site } from "@/config/site";
-import { dict, type Lang } from "@/i18n";
+import { dict, paths, type Lang } from "@/i18n";
 import { getSongs } from "@/lib/songs";
 
 export async function HomeView({ lang }: { lang: Lang }) {
   const t = dict[lang];
   const all = await getSongs();
-  // Nút / nhãn ở đầu trang → cuộn xuống danh sách bài bên dưới
-  const list = "#danh-sach";
+  // Nút / nhãn ở đầu trang → trang danh sách bài
+  const list = paths.library(lang);
+  /** Số bài mới hiện ở trang chủ — xem hết ở trang danh sách */
+  const latest = all.slice(0, 6);
 
   return (
     <>
@@ -38,11 +40,22 @@ export async function HomeView({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      <section id="danh-sach" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-16">
+      <section className="mx-auto max-w-5xl px-4 py-16">
         <p className="eyebrow">{t.home.latestEyebrow}</p>
         <h2 className="mt-3 text-3xl sm:text-4xl">{t.home.latestTitle}</h2>
-        {/* Bài mới nhất lên đầu */}
-        <SongList songs={all} lang={lang} />
+        {/* getSongs trả bài mới nhất lên đầu */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {latest.map((s) => (
+            <SongCard key={s.slug} song={s} lang={lang} />
+          ))}
+        </div>
+        {all.length > latest.length && (
+          <div className="mt-8 flex justify-center">
+            <Link href={list} className={buttonSecondary("lg")}>
+              {t.home.all(all.length)}
+            </Link>
+          </div>
+        )}
       </section>
     </>
   );

@@ -11,7 +11,7 @@ import { SongCard } from "./SongCard";
 const PAGE = 20;
 const SORTS: SongSort[] = ["newest", "oldest", "easy", "hard"];
 
-/** Danh sách bài trên trang chủ: chọn cách sắp xếp, hiện 20 bài đầu, bấm "Xem thêm" để hiện tiếp */
+/** Danh sách bài (trang /solo): chọn cách sắp xếp, hiện 20 bài đầu, bấm "Xem thêm" để hiện tiếp */
 export function SongList({ songs, lang }: { songs: SongSummary[]; lang: Lang }) {
   const t = dict[lang].browser;
   const [sort, setSort] = useState<SongSort>("newest");
