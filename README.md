@@ -15,7 +15,7 @@ Kho tab guitar solo & melody tiếng Việt, cho người tự tập đàn. Mỗ
 
 ### ⚡ Thêm bài chỉ bằng một file
 - **File Guitar Pro** (`.gp5`, `.gp`, `.gpx`…) hoặc **MusicXML:** tải lên là có tab tương tác chính xác như bản gốc.
-- **Sheet PDF xuất từ Guitar Pro:** hệ thống **tự đọc** số trên tab và ký hiệu trường độ trên khuông nhạc để dựng lại tab tương tác, không cần chép tay. Admin xem trước số ô nhịp, số nốt trước khi lưu.
+- **Sheet PDF xuất từ Guitar Pro:** hệ thống **tự đọc** số trên tab và ký hiệu trường độ trên khuông nhạc để dựng lại tab tương tác, không cần chép tay. Admin xem trước số ô nhịp, số nốt trước khi lưu. Sheet xuất từ **Guitar Pro đời cũ (5/6)** cũng đọc được: trường độ được suy từ khoảng cách giữa các số trên tab (có liên ba, nốt hoa mỹ, hoà âm).
 - **Sheet PDF vẫn được giữ** làm bản in tham khảo, thu gọn dưới trình phát và có watermark.
 
 ### 🤝 Cộng đồng cùng đóng góp
