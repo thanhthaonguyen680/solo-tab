@@ -13,7 +13,13 @@ export type Fill = { x0: number; y0: number; x1: number; y1: number; n: number; 
  * dấu lặng… theo cách này thay vì vẽ hình. `x`, `y`: gốc ký tự (đường chân chữ); `size`: cỡ phông.
  */
 export type MusicGlyph = { code: number; x: number; y: number; size: number; w: number };
-export type PageGeometry = { width: number; height: number; texts: TextItem[]; segments: Segment[]; fills: Fill[]; glyphs: MusicGlyph[] };
+/**
+ * Từng ký tự chữ thường (không phải ký hiệu nhạc) với vị trí riêng. pdf.js gộp các số đứng gần nhau trên tab
+ * thành một chuỗi ("2 0 2", "31 0") nên PDF Guitar Pro đời cũ cần vị trí của từng chữ số để tách lại.
+ * `x`: mép trái, `y`: đường chân chữ, `w`: bề rộng, `size`: cỡ chữ.
+ */
+export type CharItem = { ch: string; x: number; y: number; w: number; size: number };
+export type PageGeometry = { width: number; height: number; texts: TextItem[]; segments: Segment[]; fills: Fill[]; glyphs: MusicGlyph[]; chars: CharItem[] };
 
 const isMusicChar = (code: number | undefined) => code !== undefined && code >= 0xe000 && code <= 0xf8ff;
 type PdfGlyph = { unicode?: string; width?: number; isSpace?: boolean };
@@ -45,6 +51,7 @@ export async function pageGeometry(page: PDFPageProxy, OPS: PdfOps): Promise<Pag
   const segments: Segment[] = [];
   const fills: Fill[] = [];
   const glyphs: MusicGlyph[] = [];
+  const chars: CharItem[] = [];
   // Trạng thái chữ — theo đúng cách pdf.js đặt từng ký tự khi vẽ, để biết vị trí riêng của mỗi ký hiệu
   // (getTextContent gộp các ký tự cùng hàng thành một chuỗi nên mất vị trí từng cái)
   const text = { tm: null as Matrix | null, x: 0, y: 0, lineX: 0, lineY: 0, size: 0, fontScale: 0.001, charSp: 0, wordSp: 0, hScale: 1, leading: 0, rise: 0 };
@@ -91,6 +98,9 @@ export async function pageGeometry(page: PDFPageProxy, OPS: PdfOps): Promise<Pag
         if (isMusicChar(code)) {
           const [px, py] = apply(m, text.x + x * text.hScale, text.y + text.rise);
           glyphs.push({ code: code!, x: px, y: H - py, size: text.size * scale, w: advance * text.hScale * scale });
+        } else if (g.unicode && g.unicode.trim()) {
+          const [px, py] = apply(m, text.x + x * text.hScale, text.y + text.rise);
+          chars.push({ ch: g.unicode, x: px, y: H - py, size: text.size * scale, w: advance * text.hScale * scale });
         }
         x += advance + (g.isSpace ? text.wordSp : 0) + text.charSp;
       }
@@ -137,5 +147,5 @@ export async function pageGeometry(page: PDFPageProxy, OPS: PdfOps): Promise<Pag
       }
     }
   }
-  return { width: vp.width, height: H, texts, segments, fills, glyphs };
+  return { width: vp.width, height: H, texts, segments, fills, glyphs, chars };
 }

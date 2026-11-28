@@ -287,7 +287,7 @@ function TabSummary({ tab }: { tab: TabResult }) {
       </p>
     );
   }
-  const { bars, notes, oddBars, warnings } = tab.report;
+  const { bars, notes, oddBars, warnings, spacingBars } = tab.report;
   const issues = oddBars.length + warnings;
   return (
     <p className="rounded-xl border border-accent/40 bg-fresh px-4 py-3 text-sm text-accent-ink">
@@ -296,6 +296,12 @@ function TabSummary({ tab }: { tab: TabResult }) {
       {issues > 0 && (
         <span className="mt-1 block text-soft">
           Có {issues} chỗ có thể đọc chưa chuẩn{oddBars.length ? ` (ô ${oddBars.slice(0, 8).join(", ")})` : ""} — nghe thử sau khi lưu.
+        </span>
+      )}
+      {spacingBars > 0 && (
+        <span className="mt-1 block text-soft">
+          {spacingBars === bars ? "Sheet xuất từ Guitar Pro đời cũ" : `${spacingBars} ô nhịp`}: trường độ được suy từ khoảng cách giữa
+          các số trên tab — bè bass và giai điệu gộp làm một, luyến / vuốt có thể thiếu. Nên nghe lại một lượt.
         </span>
       )}
     </p>

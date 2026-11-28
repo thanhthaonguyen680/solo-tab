@@ -1,7 +1,14 @@
 import type { ParsedTab } from "./parse.ts";
 
 /** Tóm tắt kết quả đọc để hiển thị cho admin */
-export type TabReport = { bars: number; notes: number; oddBars: number[]; warnings: number };
+export type TabReport = {
+  bars: number;
+  notes: number;
+  oddBars: number[];
+  warnings: number;
+  /** Số ô suy trường độ từ khoảng cách các số trên tab (PDF Guitar Pro đời cũ) */
+  spacingBars: number;
+};
 
 export function reportOf(tab: ParsedTab): TabReport {
   return {
@@ -10,6 +17,7 @@ export function reportOf(tab: ParsedTab): TabReport {
     // Ô có độ dài lạ (không phải số phách nguyên) — dễ là đọc sai trường độ
     oddBars: tab.bars.flatMap((b, i) => (Number.isInteger(Math.round(b.length * 1000) / 1000) ? [] : [i + 1])),
     warnings: tab.bars.reduce((s, b) => s + b.warnings.length, 0),
+    spacingBars: tab.bars.filter((b) => b.fromSpacing).length,
   };
 }
 
@@ -63,6 +71,7 @@ export function toAlphaTex(tab: ParsedTab, { letRing = true } = {}): string {
     for (const b of bar.beats) {
       const fx: string[] = [];
       if (b.dots) fx.push("d");
+      if (b.tuplet) fx.push(`tu ${b.tuplet}`);
       if (b.grace) fx.push("gr"); // nốt hoa mỹ: không chiếm phách, ăn bớt thời gian của nốt trước
       if (b.chord) fx.push(`ch "${esc(b.chord)}"`);
       if (b.arpeggio) fx.push("au");

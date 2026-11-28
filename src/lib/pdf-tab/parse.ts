@@ -4,12 +4,15 @@
 // Kích thước ký hiệu được đo trên PDF Guitar Pro (đơn vị điểm PDF, khổ A4).
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { type Fill, type MusicGlyph, pageGeometry, type PdfOps, type Segment } from "./geometry.ts";
+import { beatsFromSpacing, tabTokensFromChars } from "./spacing.ts";
 
 export type TabNote = { string: number; fret: number | null; dead: boolean; tie: boolean; harmonic: boolean; slide: boolean };
 export type TabBeat = {
   /** 1 = tròn, 2 = trắng, 4 = đen, 8 = móc đơn, 16 = móc kép… */
   dur: number;
   dots: number;
+  /** Liên ba: 3 nốt trong thời gian của 2 */
+  tuplet?: 3;
   rest: boolean;
   notes: TabNote[];
   chord?: string;
@@ -21,6 +24,8 @@ export type TabBeat = {
 };
 export type TabBar = {
   page: number;
+  /** Trường độ suy từ khoảng cách các số trên tab (PDF Guitar Pro đời cũ) thay vì đọc ký hiệu nốt */
+  fromSpacing?: boolean;
   beats: TabBeat[];
   /** số phách đen */
   length: number;
@@ -435,6 +440,8 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
         const dy = Math.abs(s.y1 - s.y0);
         return dx > 2 && dx < 45 && dy > 0.8 && dy < 6 && Math.min(s.y0, s.y1) >= tab.lines[0] - 4 && Math.max(s.y0, s.y1) <= tab.lines[5] + 4;
       });
+      // Số trên tab ghép từ từng ký tự — dùng khi phải suy trường độ từ khoảng cách (PDF Guitar Pro đời cũ)
+      const charTokens = smufl ? [] : tabTokensFromChars(g.chars, tab.lines, left, right);
       const chordBase = std ? std.lines[0] : tab.lines[0];
       const chords = g.texts.filter((t) => CHORD.test(t.str.trim()) && t.y < chordBase && t.y > chordBase - 60);
 
@@ -617,6 +624,21 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
         const length = beats.reduce((s, b) => s + (b.grace ? 0 : (4 / b.dur) * (b.dots ? 1.5 : 1)), 0);
         const sig = std ? readTimeSig(g.glyphs, std, bar.x0) : null;
         if (sig) meter = sig;
+
+        // PDF Guitar Pro đời cũ (5/6): ký hiệu nốt vẽ khác nên phần lớn số trên tab không khớp được nốt nào.
+        // Khi đó suy trường độ từ khoảng cách — các bản này dàn nốt tỉ lệ thuận với thời gian.
+        const barChars = charTokens.filter((t) => inBar(t.x));
+        const mainChars = barChars.filter((t) => !t.small).length;
+        if (!barChars.length && !cols.length && bar.x1 - bar.x0 < 45) continue; // khe giữa vạch kép và vạch mở lặp
+        const quarters = meter ? (meter[0] * 4) / meter[1] : 4;
+        // Đọc ký hiệu được phần lớn nhưng vẫn sót số và độ dài ô sai → cũng chuyển sang suy từ khoảng cách
+        const unmatched = mainChars - played(beats);
+        if (mainChars > 0 && (played(beats) < mainChars * 0.5 || (unmatched > 0 && Math.abs(length - quarters) > 0.01))) {
+          const fb = beatsFromSpacing(barChars, bar, slides, quarters);
+          if (fb.beats.some((b) => !b.rest)) prevNotes = [...fb.beats].reverse().find((b) => !b.rest && !b.grace)?.notes ?? prevNotes;
+          out.bars.push({ page: pn, beats: fb.beats, length: fb.length, warnings: fb.warnings, timeSig: meter, fromSpacing: true });
+          continue;
+        }
         out.bars.push({ page: pn, beats, length, warnings, timeSig: meter });
       }
     }
