@@ -4,7 +4,7 @@
 // Kích thước ký hiệu được đo trên PDF Guitar Pro (đơn vị điểm PDF, khổ A4).
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { type Fill, type MusicGlyph, pageGeometry, type PdfOps, type Segment } from "./geometry.ts";
-import { beatsFromSpacing, tabTokensFromChars } from "./spacing.ts";
+import { beatsFromSpacing, legacyNotation, readLegacyTimeSig, tabTokensFromChars } from "./spacing.ts";
 
 export type TabNote = { string: number; fret: number | null; dead: boolean; tie: boolean; harmonic: boolean; slide: boolean };
 export type TabBeat = {
@@ -330,6 +330,8 @@ function readTimeSig(glyphs: MusicGlyph[], std: Staff, x0: number): [number, num
   return top.length && bottom.length ? [num(top), num(bottom)] : null;
 }
 
+const UNKNOWN_METER = "Không nhận ra số chỉ nhịp in trên sheet — tạm coi là 4/4, kiểm tra lại các ô";
+
 export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Promise<ParsedTab> {
   const out: ParsedTab = { title: null, tempo: null, capo: 0, instrumentLabel: null, bars: [], warnings: [] };
   let prevNotes: TabNote[] = [];
@@ -442,6 +444,11 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
       });
       // Số trên tab ghép từ từng ký tự — dùng khi phải suy trường độ từ khoảng cách (PDF Guitar Pro đời cũ)
       const charTokens = smufl ? [] : tabTokensFromChars(g.chars, tab.lines, left, right);
+      const legacyNotes = smufl || !std ? undefined : legacyNotation(g.fills, zoneTop, zoneBot, 24);
+      // Số "3" của dấu liên ba in quanh khuông nhạc (không phải số ô nhịp — số ô in nhỏ hơn)
+      const tupletMarks = smufl || !std
+        ? []
+        : g.chars.filter((c) => c.ch === "3" && c.size > 8 && c.y > std.lines[0] - 30 && c.y < tab.lines[0] - 4).map((c) => c.x + c.w / 2);
       const chordBase = std ? std.lines[0] : tab.lines[0];
       const chords = g.texts.filter((t) => CHORD.test(t.str.trim()) && t.y < chordBase && t.y > chordBase - 60);
 
@@ -622,8 +629,10 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
         const plain = oneLineBeats();
         const beats: TabBeat[] = merged && played(merged) >= played(plain) ? merged : plain;
         const length = beats.reduce((s, b) => s + (b.grace ? 0 : (4 / b.dur) * (b.dots ? 1.5 : 1)), 0);
-        const sig = std ? readTimeSig(g.glyphs, std, bar.x0) : null;
-        if (sig) meter = sig;
+        const sig = std ? (smufl ? readTimeSig(g.glyphs, std, bar.x0) : readLegacyTimeSig(g.fills, std, bar.x0)) : null;
+        if (sig === "unknown") {
+          if (!out.warnings.includes(UNKNOWN_METER)) out.warnings.push(UNKNOWN_METER);
+        } else if (sig) meter = sig;
 
         // PDF Guitar Pro đời cũ (5/6): ký hiệu nốt vẽ khác nên phần lớn số trên tab không khớp được nốt nào.
         // Khi đó suy trường độ từ khoảng cách — các bản này dàn nốt tỉ lệ thuận với thời gian.
@@ -634,7 +643,7 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
         // Đọc ký hiệu được phần lớn nhưng vẫn sót số và độ dài ô sai → cũng chuyển sang suy từ khoảng cách
         const unmatched = mainChars - played(beats);
         if (mainChars > 0 && (played(beats) < mainChars * 0.5 || (unmatched > 0 && Math.abs(length - quarters) > 0.01))) {
-          const fb = beatsFromSpacing(barChars, bar, slides, quarters);
+          const fb = beatsFromSpacing(barChars, bar, slides, quarters, tupletMarks, legacyNotes);
           if (fb.beats.some((b) => !b.rest)) prevNotes = [...fb.beats].reverse().find((b) => !b.rest && !b.grace)?.notes ?? prevNotes;
           out.bars.push({ page: pn, beats: fb.beats, length: fb.length, warnings: fb.warnings, timeSig: meter, fromSpacing: true });
           continue;

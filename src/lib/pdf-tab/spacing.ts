@@ -3,7 +3,7 @@
 // Các bản này dàn nốt trong ô gần như TUYẾN TÍNH theo thời gian: một móc kép luôn chiếm cùng một khoảng ngang
 // (trong cùng một dòng). Vì vậy thời điểm vang của mỗi cột số trên tab = khoảng cách tới cột đầu ô / độ rộng
 // một móc kép. Mỗi nốt kéo dài tới nốt vang kế tiếp (tab fingerstyle để let ring nên bass vẫn ngân).
-import type { CharItem, Segment } from "./geometry.ts";
+import type { CharItem, Fill, Segment } from "./geometry.ts";
 import type { TabBeat, TabNote } from "./parse.ts";
 
 export type SpacingToken = {
@@ -30,8 +30,16 @@ const TOKEN = /^(\()?(<)?(\d{1,2}|X|x)(>)?(\))?$/;
 export function tabTokensFromChars(chars: CharItem[], lines: number[], left: number, right: number): SpacingToken[] {
   const top = lines[0];
   const bottom = lines[lines.length - 1];
+  // Một số PDF in mỗi số hai lần chồng khít lên nhau (làm đậm) → bỏ bản trùng, kẻo "1" + "1" thành phím 11
+  const seen = new Set<string>();
   const inStaff = chars
     .filter((c) => c.x >= left && c.x <= right && c.y >= top - 2 && c.y <= bottom + 6)
+    .filter((c) => {
+      const key = `${c.ch}|${c.x.toFixed(1)}|${c.y.toFixed(1)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .sort((a, b) => a.y - b.y || a.x - b.x);
   const groups: CharItem[][] = [];
   for (const c of inStaff) {
@@ -117,10 +125,12 @@ export function splitQuarters(q: number) {
  * Làm tròn vị trí (đơn vị móc kép) về lưới: số nguyên, nửa móc kép (móc ba), hoặc 1/3 (liên ba).
  * Liên ba chỉ nhận khi cả phách có ít nhất một nốt rơi rõ vào vị trí 1/3 — tránh nhầm móc ba thành liên ba.
  */
-export function snapPositions(raw: number[]): number[] {
+export function snapPositions(raw: number[], tupletBeats?: Set<number>): number[] {
   const third = (p: number) => Math.round(p * 3) / 3;
-  const isThird = (p: number) => Math.abs(p - Math.round(p)) > 0.2 && Math.abs(p - third(p)) <= 0.12 && Math.abs(p - Math.round(p * 2) / 2) > 0.1;
-  const tripletBeats = new Set(raw.filter(isThird).map((p) => Math.floor(third(p) / 4)));
+  const isThird = (p: number) =>
+    Math.abs(p - Math.round(p)) > 0.2 && Math.abs(p - third(p)) <= 0.12 && Math.abs(p - Math.round(p * 2) / 2) > 0.1;
+  // Biết chắc phách nào có liên ba (từ số "3" in trên sheet) thì dùng luôn; không thì đoán theo vị trí nốt
+  const tripletBeats = tupletBeats ?? new Set(raw.filter(isThird).map((p) => Math.floor(third(p) / 4)));
   return raw.map((p) => {
     if (Math.abs(p - Math.round(p)) <= 0.2) return Math.round(p);
     if (tripletBeats.has(Math.floor(p / 4))) return third(p);
@@ -138,6 +148,10 @@ export function beatsFromSpacing(
   bar: { x0: number; x1: number },
   slides: Segment[],
   quarters = 4,
+  /** vị trí ngang các số "3" của dấu liên ba in trên khuông nhạc */
+  tuplets: number[] = [],
+  /** ký hiệu nốt trên khuông nhạc (nếu đọc được) — dùng cho ô thưa nốt */
+  notation?: LegacyNotation,
 ): { beats: TabBeat[]; length: number; warnings: string[] } {
   const warnings: string[] = [];
   const main = tokens.filter((t) => !t.small).sort((a, b) => a.x - b.x);
@@ -159,16 +173,37 @@ export function beatsFromSpacing(
   // Mép phải ô chỉ ước lượng được → độ rộng móc kép có thể lệch vài %, dồn lại cuối ô thành lệch gần nửa móc kép.
   // Chỉnh lại tỉ lệ sao cho nhiều nốt rơi đúng vạch móc kép nhất (ưu tiên tỉ lệ gần 1).
   const rawPos = cols.map((c) => (c.x - start) / unit);
+  // Phách có dấu liên ba (số "3" in ở giữa nhóm): vị trí trong phách đó có thể rơi vào 1/3 móc kép
+  const tupletBeats = new Set(tuplets.filter((x) => x > bar.x0 && x < bar.x1).map((x) => Math.floor((x - start) / unit / 4)));
+  const tupletHint = tupletBeats.size > 0;
+  const offGrid = (p: number) =>
+    Math.min(
+      Math.abs(p - Math.round(p)),
+      Math.abs(p - Math.round(p * 2) / 2) + 0.05, // móc ba
+      tupletBeats.has(Math.floor(p / 4)) ? Math.abs(p - Math.round(p * 3) / 3) : Infinity,
+    );
   let scale = 1;
   let bestErr = Infinity;
   for (let s = 0.94; s <= 1.0601; s += 0.002) {
-    const err = rawPos.reduce((sum, p) => sum + Math.abs(p * s - Math.round(p * s)), 0) + Math.abs(s - 1) * 0.5;
+    const err = rawPos.reduce((sum, p) => sum + offGrid(p * s) ** 2, 0) + Math.abs(s - 1);
     if (err < bestErr - 1e-9) {
       bestErr = err;
       scale = s;
     }
   }
-  const pos = snapPositions(rawPos.map((p) => p * scale));
+  let pos = snapPositions(rawPos.map((p) => p * scale), tupletHint ? tupletBeats : undefined);
+  // Ô thưa nốt: Guitar Pro 5/6 giãn đều các nốt cho đủ dòng nên khoảng cách không còn tỉ lệ với trường độ.
+  // Nếu đọc được trường độ in trên khuông nhạc và chúng cộng lại vừa khít ô thì dùng chúng.
+  if (notation && !tupletHint) {
+    const durs = cols.map((c) => notatedSixteenths(notation, c.x));
+    if (durs.every((d) => d !== null)) {
+      const np = [0];
+      for (const d of durs.slice(0, -1)) np.push(np[np.length - 1] + d!);
+      const fits = np[np.length - 1] + durs[durs.length - 1]! === sixteenths;
+      const close = np.every((p, i) => Math.abs(p - rawPos[i] * scale) <= 1.3);
+      if (fits && close) pos = np;
+    }
+  }
   // Hai cột rơi cùng một vị trí → gộp
   const events: { t: number; x: number; tokens: SpacingToken[] }[] = [];
   cols.forEach((c, i) => {
@@ -210,4 +245,90 @@ export function beatsFromSpacing(
     );
   });
   return { beats, length: quarters, warnings };
+}
+
+/**
+ * Số chỉ nhịp của PDF Guitar Pro đời cũ: mỗi chữ số là một hình tô (~4,8 × 9 điểm), tử số ở nửa trên khuông
+ * nhạc, mẫu số ở nửa dưới. Nhận chữ số theo số điểm của hình (đo trên PDF Guitar Pro 6).
+ * Trả về `null` nếu đầu ô không có số chỉ nhịp; `"unknown"` nếu có nhưng không nhận ra chữ số.
+ */
+const LEGACY_DIGIT: Record<number, number> = { 43: 4, 126: 2 };
+export function readLegacyTimeSig(fills: Fill[], std: { lines: number[] }, barX0: number): [number, number] | "unknown" | null {
+  const top = std.lines[0];
+  const mid = std.lines[2];
+  const bottom = std.lines[std.lines.length - 1];
+  const seen = new Set<string>();
+  const digits = fills.filter((f) => {
+    const w = f.x1 - f.x0;
+    const h = f.y1 - f.y0;
+    if (!near(h, 9, 0.4) || !near(w, 4.8, 0.5) || f.x0 < barX0 - 1 || f.x0 > barX0 + 45) return false;
+    if (f.y0 < top - 1.5 || f.y1 > bottom + 1.5) return false;
+    const key = `${f.x0.toFixed(1)},${f.y0.toFixed(1)}`;
+    if (seen.has(key)) return false; // vẽ hai lần
+    seen.add(key);
+    return true;
+  });
+  if (!digits.length) return null;
+  const read = (list: Fill[]) => {
+    const ds = list.sort((a, b) => a.x0 - b.x0).map((f) => LEGACY_DIGIT[f.n]);
+    return ds.length && ds.every((d) => d !== undefined) ? Number(ds.join("")) : null;
+  };
+  const num = read(digits.filter((f) => (f.y0 + f.y1) / 2 < mid));
+  const den = read(digits.filter((f) => (f.y0 + f.y1) / 2 > mid));
+  return num && den ? [num, den] : "unknown";
+}
+
+/**
+ * Ký hiệu nốt của PDF Guitar Pro 5/6 (vẽ bằng đường cong Bézier — khung bao tính theo điểm điều khiển nên rộng
+ * hơn hình thật): đầu nốt đen ~11,9 × 5,3 (7 điểm), đầu nốt trắng ~7,1 × 5,5 (74 điểm), đuôi móc đơn
+ * ~5,5 × 13,6 (42 điểm), chấm dôi ~2,1 × 2,1, đuôi nốt là hình mảnh, gạch nối tô bằng lệnh riêng.
+ */
+export type LegacyNotation = { heads: (Fill & { open: boolean; cx: number })[]; stems: Fill[]; beams: Fill[]; flags: Fill[]; dots: Fill[] };
+export function legacyNotation(fills: Fill[], top: number, bottom: number, beamOp: number): LegacyNotation {
+  const seen = new Set<string>();
+  const out: LegacyNotation = { heads: [], stems: [], beams: [], flags: [], dots: [] };
+  for (const f of fills) {
+    if (f.y0 < top || f.y1 > bottom) continue;
+    const key = `${f.x0.toFixed(2)},${f.y0.toFixed(2)},${f.x1.toFixed(2)},${f.n}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const w = f.x1 - f.x0;
+    const h = f.y1 - f.y0;
+    if (f.n === 7 && w >= 11 && w <= 12.8 && h >= 4.8 && h <= 5.8) out.heads.push({ ...f, open: false, cx: (f.x0 + f.x1) / 2 });
+    else if (f.n === 74 && w >= 6.6 && w <= 7.6 && h >= 5 && h <= 6) out.heads.push({ ...f, open: true, cx: (f.x0 + f.x1) / 2 });
+    else if (w < 0.8 && h > 6) out.stems.push(f);
+    else if (f.op === beamOp && w > 3) out.beams.push(f);
+    else if (f.n === 42 && w >= 5 && w <= 6 && h >= 12.5 && h <= 14.5) out.flags.push(f);
+    else if (f.n === 13 && w >= 1.5 && w <= 2.5 && h >= 1.5 && h <= 2.5) out.dots.push(f);
+  }
+  return out;
+}
+
+/**
+ * Trường độ ngắn nhất (đơn vị móc kép) trong các nốt in trên khuông nhạc thẳng cột với vị trí `x` của số trên tab.
+ * `null` nếu không thấy đầu nốt nào.
+ */
+export function notatedSixteenths(n: LegacyNotation, x: number): number | null {
+  const heads = n.heads.filter((h) => Math.abs(h.cx - x) < 4.5);
+  if (!heads.length) return null;
+  let best: number | null = null;
+  for (const h of heads) {
+    const stem = n.stems.find((s) => s.x0 >= h.cx - 4.5 && s.x1 <= h.cx + 4.5 && s.y1 >= h.y0 - 1 && s.y0 <= h.y1 + 1);
+    let d: number;
+    if (h.open) d = stem ? 8 : 16;
+    else if (!stem) d = 4;
+    else {
+      const sx = (stem.x0 + stem.x1) / 2;
+      const far = stem.y0 < h.y0 - 1 ? stem.y0 : stem.y1; // đầu xa của đuôi nốt (gạch nối / đuôi móc nằm ở đó)
+      const beams = new Set(
+        n.beams.filter((b) => sx >= b.x0 - 0.7 && sx <= b.x1 + 0.7 && Math.abs((b.y0 + b.y1) / 2 - far) < 12).map((b) => `${b.x0.toFixed(1)},${b.y0.toFixed(1)}`),
+      ).size;
+      const flags = n.flags.filter((f) => Math.abs(f.x0 - sx) < 1.5 && f.y1 >= Math.min(far, h.y0) - 2 && f.y0 <= Math.max(far, h.y1) + 2).length;
+      const k = Math.max(beams, flags ? 1 : 0);
+      d = [4, 2, 1, 0.5][Math.min(k, 3)];
+    }
+    if (n.dots.some((dot) => dot.x0 > h.cx + 2 && dot.x0 < h.cx + 9 && dot.y0 >= h.y0 - 3 && dot.y1 <= h.y1 + 3)) d *= 1.5;
+    if (best === null || d < best) best = d;
+  }
+  return best;
 }
