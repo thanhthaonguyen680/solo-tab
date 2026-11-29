@@ -330,6 +330,7 @@ function readTimeSig(glyphs: MusicGlyph[], std: Staff, x0: number): [number, num
   return top.length && bottom.length ? [num(top), num(bottom)] : null;
 }
 
+const CHORD_NAME = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-G][#b]?)?$/;
 const UNKNOWN_METER = "Không nhận ra số chỉ nhịp in trên sheet — tạm coi là 4/4, kiểm tra lại các ô";
 
 export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Promise<ParsedTab> {
@@ -339,7 +340,13 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
 
   for (let pn = 1; pn <= doc.numPages; pn++) {
     const g = await pageGeometry(await doc.getPage(pn), OPS);
-    if (pn === 1) out.title = [...g.texts].filter((t) => t.y < 120).sort((a, b) => b.h - a.h)[0]?.str.trim() ?? null;
+    // Tiêu đề: chữ to nhất đầu trang 1 — bỏ qua tempo ("= 100"), số và tên hợp âm khi sheet không in tiêu đề
+    if (pn === 1)
+      out.title =
+        [...g.texts]
+          .filter((t) => t.y < 120 && /\p{L}{2,}/u.test(t.str) && !/^\s*=/.test(t.str) && !CHORD_NAME.test(t.str.trim()))
+          .sort((a, b) => b.h - a.h)[0]
+          ?.str.trim() ?? null;
     for (const t of g.texts) {
       const tempo = t.str.match(/=\s*(\d{2,3})\b/);
       if (tempo && !out.tempo) out.tempo = Number(tempo[1]);

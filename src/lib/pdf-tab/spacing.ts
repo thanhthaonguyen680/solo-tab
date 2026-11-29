@@ -25,7 +25,8 @@ const TOKEN = /^(\()?(<)?(\d{1,2}|X|x)(>)?(\))?$/;
 
 /**
  * Ghép từng ký tự trên khuông tab thành các số (vd. "1","0" sát nhau → 10; "<","1","2",">" → hoà âm 12).
- * Hai chữ số sát nhau mà ghép lại > 24 (vd. "42") là hai nốt riêng in sít nhau, không phải phím 42.
+ * Hai chữ số sát nhau mà ghép lại > 24 (vd. "42"), hoặc số 0 dính số sau (vd. "010" = 0 rồi 10) là các nốt riêng
+ * in sít nhau.
  */
 export function tabTokensFromChars(chars: CharItem[], lines: number[], left: number, right: number): SpacingToken[] {
   const top = lines[0];
@@ -46,10 +47,14 @@ export function tabTokensFromChars(chars: CharItem[], lines: number[], left: num
     const last = groups[groups.length - 1];
     const prev = last?.[last.length - 1];
     const touching = prev && near(prev.y, c.y, 0.3) && near(prev.size, c.size, 0.1) && c.x - (prev.x + prev.w) < 0.5;
-    if (touching) {
+    // "0(10)": nốt 0 rồi nốt luyến (10) in sít nhau — hai nốt riêng
+    const opensAfterDigit = touching && /^\d$/.test(prev.ch) && c.ch === "(";
+    if (touching && !opensAfterDigit) {
       const digits = [...last, c].map((k) => k.ch).join("").replace(/[^\d]/g, "");
       const twoDigits = /^\d$/.test(prev.ch) && /^\d$/.test(c.ch);
-      if (!(twoDigits && Number(digits) > 24)) {
+      // Không có phím "01", "010": số 0 đứng trước một chữ số khác là nốt riêng
+      const leadingZero = twoDigits && last.map((k) => k.ch).join("").replace(/[^\d]/g, "") === "0";
+      if (!(twoDigits && (Number(digits) > 24 || digits.length > 2 || leadingZero))) {
         last.push(c);
         continue;
       }
@@ -249,7 +254,7 @@ export function beatsFromSpacing(
 
 /**
  * Số chỉ nhịp của PDF Guitar Pro đời cũ: mỗi chữ số là một hình tô (~4,8 × 9 điểm), tử số ở nửa trên khuông
- * nhạc, mẫu số ở nửa dưới. Nhận chữ số theo số điểm của hình (đo trên PDF Guitar Pro 6).
+ * nhạc, mẫu số ở nửa dưới; ký hiệu "C" là 4/4. Nhận chữ số theo số điểm của hình (đo trên PDF Guitar Pro 6).
  * Trả về `null` nếu đầu ô không có số chỉ nhịp; `"unknown"` nếu có nhưng không nhận ra chữ số.
  */
 const LEGACY_DIGIT: Record<number, number> = { 43: 4, 126: 2 };
@@ -257,6 +262,17 @@ export function readLegacyTimeSig(fills: Fill[], std: { lines: number[] }, barX0
   const top = std.lines[0];
   const mid = std.lines[2];
   const bottom = std.lines[std.lines.length - 1];
+  // Ký hiệu "C" (common time = 4/4): một hình ~5,4 × 9 (32 điểm) nằm giữa khuông nhạc
+  const common = fills.some(
+    (f) =>
+      f.n === 32 &&
+      near(f.x1 - f.x0, 5.4, 0.4) &&
+      near(f.y1 - f.y0, 9, 0.4) &&
+      f.x0 >= barX0 - 1 &&
+      f.x0 <= barX0 + 45 &&
+      near((f.y0 + f.y1) / 2, mid, 2),
+  );
+  if (common) return [4, 4];
   const seen = new Set<string>();
   const digits = fills.filter((f) => {
     const w = f.x1 - f.x0;
