@@ -28,7 +28,15 @@ const TOKEN = /^(\()?(<)?(\d{1,2}|X|x)(>)?(\))?$/;
  * Hai chữ số sát nhau mà ghép lại > 24 (vd. "42"), hoặc số 0 dính số sau (vd. "010" = 0 rồi 10) là các nốt riêng
  * in sít nhau.
  */
-export function tabTokensFromChars(chars: CharItem[], lines: number[], left: number, right: number): SpacingToken[] {
+export function tabTokensFromChars(
+  chars: CharItem[],
+  lines: number[],
+  left: number,
+  right: number,
+  /** tâm ngang các đầu nốt trên khuông nhạc — để tách các số in dính nhau ở nhóm nốt rất ngắn */
+  headXs: number[] = [],
+): SpacingToken[] {
+  const headAt = (x: number) => headXs.find((h) => Math.abs(h - x) <= 1.2);
   const top = lines[0];
   const bottom = lines[lines.length - 1];
   // Một số PDF in mỗi số hai lần chồng khít lên nhau (làm đậm) → bỏ bản trùng, kẻo "1" + "1" thành phím 11
@@ -49,7 +57,12 @@ export function tabTokensFromChars(chars: CharItem[], lines: number[], left: num
     const touching = prev && near(prev.y, c.y, 0.3) && near(prev.size, c.size, 0.1) && c.x - (prev.x + prev.w) < 0.5;
     // "0(10)": nốt 0 rồi nốt luyến (10) in sít nhau — hai nốt riêng
     const opensAfterDigit = touching && /^\d$/.test(prev.ch) && c.ch === "(";
-    if (touching && !opensAfterDigit) {
+    // Móc tư / móc ba in sít nhau ("0","1","0"): mỗi chữ số thẳng cột với một đầu nốt riêng → là các nốt riêng.
+    // Số hai chữ số ("10") chỉ có một đầu nốt ở giữa hai chữ số.
+    const hPrev = prev ? headAt(prev.x + prev.w / 2) : undefined;
+    const hCur = headAt(c.x + c.w / 2);
+    const ownHeads = hPrev !== undefined && hCur !== undefined && Math.abs(hPrev - hCur) > 2.5;
+    if (touching && !opensAfterDigit && !ownHeads) {
       const digits = [...last, c].map((k) => k.ch).join("").replace(/[^\d]/g, "");
       const twoDigits = /^\d$/.test(prev.ch) && /^\d$/.test(c.ch);
       // Không có phím "01", "010": số 0 đứng trước một chữ số khác là nốt riêng

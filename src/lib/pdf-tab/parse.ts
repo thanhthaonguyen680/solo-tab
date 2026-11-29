@@ -450,8 +450,8 @@ export async function parseGuitarProPdf(doc: PDFDocumentProxy, OPS: PdfOps): Pro
         return dx > 2 && dx < 45 && dy > 0.8 && dy < 6 && Math.min(s.y0, s.y1) >= tab.lines[0] - 4 && Math.max(s.y0, s.y1) <= tab.lines[5] + 4;
       });
       // Số trên tab ghép từ từng ký tự — dùng khi phải suy trường độ từ khoảng cách (PDF Guitar Pro đời cũ)
-      const charTokens = smufl ? [] : tabTokensFromChars(g.chars, tab.lines, left, right);
       const legacyNotes = smufl || !std ? undefined : legacyNotation(g.fills, zoneTop, zoneBot, 24);
+      const charTokens = smufl ? [] : tabTokensFromChars(g.chars, tab.lines, left, right, legacyNotes?.heads.map((h) => h.cx));
       // Số "3" của dấu liên ba in quanh khuông nhạc (không phải số ô nhịp — số ô in nhỏ hơn)
       const tupletMarks = smufl || !std
         ? []
