@@ -17,6 +17,30 @@ const vi = {
     list: "Cách đóng góp",
     file: { label: "Tải file lên", hint: "Guitar Pro, PDF, MusicXML" },
     compose: { label: "Tự soạn tab", hint: "Soạn thoải mái ngay tại đây" },
+    pdf: { label: "Đổi sang PDF", hint: "Guitar Pro → PDF để in" },
+  },
+  pdf: {
+    heading: "Đổi file Guitar Pro sang PDF",
+    intro: (
+      <>
+        Chọn <B>file Guitar Pro</B> (.gp, .gp5, .gpx…) hoặc MusicXML để tải về bản <B>PDF khổ A4</B> — in ra tập hay gửi cho bạn bè. File
+        được xử lý ngay trên máy bạn, không gửi lên server.
+      </>
+    ),
+    pick: "Chọn file Guitar Pro",
+    pickOther: "Chọn file khác",
+    wrongType: (exts: string) => `Chọn file Guitar Pro / MusicXML (${exts}).`,
+    readFail: "Không đọc được file.",
+    reading: (name: string) => `Đang đọc “${name}”…`,
+    info: (bars: number, tempo: number) => `${bars} ô nhịp · ♩ = ${tempo}`,
+    track: "Track cần in:",
+    notes: (n: number) => `${n} nốt`,
+    staves: "Nội dung in",
+    stavesOption: { "score-tab": "Khuông nhạc + Tab", tab: "Chỉ Tab" },
+    make: "Tạo PDF",
+    making: "Đang tạo PDF…",
+    made: (name: string) => `✓ Đã tải về “${name}”.`,
+    makeFail: "Không tạo được PDF từ file này. Thử lại hoặc chọn track khác nhé.",
   },
   upload: {
     heading: "Tải file lên",
@@ -88,6 +112,30 @@ const en: ContributeText = {
     list: "Ways to contribute",
     file: { label: "Upload a file", hint: "Guitar Pro, PDF, MusicXML" },
     compose: { label: "Compose a tab", hint: "Write it right here" },
+    pdf: { label: "Convert to PDF", hint: "Guitar Pro → printable PDF" },
+  },
+  pdf: {
+    heading: "Convert a Guitar Pro file to PDF",
+    intro: (
+      <>
+        Pick a <B>Guitar Pro file</B> (.gp, .gp5, .gpx…) or MusicXML to download an <B>A4 PDF</B> — print it for practice or share it. The
+        file is processed on your device and never uploaded.
+      </>
+    ),
+    pick: "Choose a Guitar Pro file",
+    pickOther: "Choose another file",
+    wrongType: (exts: string) => `Choose a Guitar Pro / MusicXML file (${exts}).`,
+    readFail: "Couldn't read the file.",
+    reading: (name: string) => `Reading “${name}”…`,
+    info: (bars: number, tempo: number) => `${bars} bars · ♩ = ${tempo}`,
+    track: "Track to print:",
+    notes: (n: number) => `${n} notes`,
+    staves: "Print",
+    stavesOption: { "score-tab": "Notation + Tab", tab: "Tab only" },
+    make: "Create PDF",
+    making: "Creating PDF…",
+    made: (name: string) => `✓ Downloaded “${name}”.`,
+    makeFail: "Couldn't create a PDF from this file. Try again or pick another track.",
   },
   upload: {
     heading: "Upload a file",
