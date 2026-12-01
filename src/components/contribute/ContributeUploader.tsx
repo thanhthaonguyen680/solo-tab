@@ -156,9 +156,9 @@ export function ContributeUploader({ lang }: { lang: Lang }) {
             defaultArtist={state.artist}
             lang={lang}
             onCancel={() => setState({ step: "idle" })}
-            onSent={(title, slug) => {
+            onSent={(title, slug, artist) => {
               setState({ step: "idle" });
-              setPublished({ title, slug });
+              setPublished({ title, slug, artist, notation });
             }}
           />
         </>

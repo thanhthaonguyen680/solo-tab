@@ -25,8 +25,8 @@ export function ContributionForm({
   cancelLabel?: string;
   lang: Lang;
   onCancel: () => void;
-  /** Bài đã đăng: tên + đường dẫn để mở trang bài */
-  onSent: (title: string, slug: string) => void;
+  /** Bài đã đăng: tên + đường dẫn để mở trang bài, kèm tác giả (để in lên bản PDF) */
+  onSent: (title: string, slug: string, artist: string) => void;
 }) {
   const t = contributeText[lang].form;
   const uid = useId(); // form có thể hiện ở cả 2 tab cùng lúc → id phải khác nhau
@@ -49,7 +49,7 @@ export function ContributionForm({
     }, lang).catch(() => ({ ok: false as const, error: t.network }));
     setSending(false);
     if (!result.ok) return setError(result.error);
-    onSent(result.title, result.slug);
+    onSent(result.title, result.slug, String(form.get("artist") ?? "").trim());
   }
 
   return (
@@ -86,13 +86,14 @@ export function ContributionForm({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2 sm:col-span-2">
+      <div className="flex flex-wrap gap-x-3 gap-y-2 sm:col-span-2">
         <button type="submit" disabled={sending} className={buttonPrimary}>
           {sending ? t.sending : t.submit}
         </button>
         <button type="button" onClick={onCancel} disabled={sending} className={buttonSecondary}>
           {cancelLabel ?? t.cancel}
         </button>
+        <p className="self-center text-sm text-muted">{contributeText[lang].pdf.locked}</p>
       </div>
     </form>
   );

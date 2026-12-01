@@ -5,13 +5,12 @@ import type { Lang } from "@/i18n";
 import { ComposeTab } from "./ComposeTab";
 import { contributeText } from "./contribute-i18n";
 import { ContributeUploader } from "./ContributeUploader";
-import { GpToPdfTab } from "./GpToPdfTab";
 
-const TABS = ["file", "compose", "pdf"] as const;
+const TABS = ["file", "compose"] as const;
 type TabId = (typeof TABS)[number];
 
 /**
- * Hai cách đóng góp + công cụ đổi file Guitar Pro sang PDF. Cả hai khung luôn được giữ (chỉ ẩn đi) → chuyển qua lại không mất bài đang soạn / file đã đọc.
+ * Hai cách đóng góp. Cả hai khung luôn được giữ (chỉ ẩn đi) → chuyển qua lại không mất bài đang soạn / file đã đọc.
  */
 export function ContributeTabs({ lang }: { lang: Lang }) {
   const t = contributeText[lang].tabs;
@@ -27,7 +26,7 @@ export function ContributeTabs({ lang }: { lang: Lang }) {
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-accent/40 bg-surface p-5" aria-label={t.region}>
-      <div role="tablist" aria-label={t.list} className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-bg p-1" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={t.list} className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-bg p-1" onKeyDown={onKeyDown}>
         {TABS.map((id) => {
           const on = id === active;
           return (
@@ -59,7 +58,7 @@ export function ContributeTabs({ lang }: { lang: Lang }) {
           aria-labelledby={`contribute-tab-${id}`}
           hidden={id !== active}
         >
-          {id === "file" ? <ContributeUploader lang={lang} /> : id === "compose" ? <ComposeTab lang={lang} /> : <GpToPdfTab lang={lang} />}
+          {id === "file" ? <ContributeUploader lang={lang} /> : <ComposeTab lang={lang} />}
         </div>
       ))}
     </section>

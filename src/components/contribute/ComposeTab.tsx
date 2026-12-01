@@ -90,9 +90,9 @@ export function ComposeTab({ lang }: { lang: Lang }) {
             onCancel={() => {
               if (confirm(t.compose.confirmDiscard)) setStep({ kind: "setup" });
             }}
-            onSent={(title, slug) => {
+            onSent={(title, slug, artist) => {
               setStep({ kind: "setup" });
-              setPublished({ title, slug });
+              setPublished({ title, slug, artist, notation: step.notation });
             }}
           />
         </>
