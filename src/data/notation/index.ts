@@ -6,8 +6,6 @@ import type { Song } from "@/lib/song-model";
  */
 const handmade: Record<string, () => Promise<{ notation: string }>> = {
   "beo-dat-may-troi": () => import("./beo-dat-may-troi"),
-  "ta-cu-di-cung-nhau-outro": () => import("./ta-cu-di-cung-nhau-outro"),
-  "fly-a-letter-to-the-wind": () => import("./fly-a-letter-to-the-wind"),
 };
 
 /**
