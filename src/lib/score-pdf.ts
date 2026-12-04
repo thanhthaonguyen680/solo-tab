@@ -1,16 +1,15 @@
 /**
- * Xuất file Guitar Pro / MusicXML ra PDF ngay trên trình duyệt (không gửi file lên server).
+ * Xuất bài (file Guitar Pro / MusicXML, hoặc tab đọc từ PDF / tự soạn) ra PDF ngay trên trình duyệt.
  *
  * alphaTab vẽ bản nhạc lên canvas trong một khung ẩn (khổ giấy A4, nền trắng chữ đen), rồi từng dòng nhạc được
  * xếp vào các trang A4 bằng jsPDF — dòng nào không đủ chỗ thì sang trang mới, không bị cắt ngang.
  */
 import type { Lang } from "@/i18n";
+import { decodeNotation } from "@/lib/notation-format";
 
 export type PdfStaves = "score-tab" | "tab";
 
 export type ScorePdfOptions = {
-  /** Track cần in (chỉ số track trong file) */
-  track: number;
   /** Tên bài / tác giả in ở đầu trang 1 */
   title: string;
   artist: string;
@@ -32,7 +31,7 @@ const FOOTER = { vi: (p: number, n: number) => `Trang ${p}/${n}`, en: (p: number
 >;
 
 /** Vẽ bản nhạc → các dòng nhạc (canvas) theo thứ tự từ trên xuống */
-async function renderRows(bytes: Uint8Array, opts: ScorePdfOptions): Promise<HTMLCanvasElement[]> {
+async function renderRows(notation: string, opts: ScorePdfOptions): Promise<HTMLCanvasElement[]> {
   const alphaTab = await import("@coderline/alphatab");
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
@@ -97,7 +96,9 @@ async function renderRows(bytes: Uint8Array, opts: ScorePdfOptions): Promise<HTM
         reject(e);
       });
     });
-    api.load(bytes, [opts.track]);
+    const data = decodeNotation(notation);
+    if (data.kind === "file") api.load(data.bytes, [data.track]);
+    else api.tex(data.tex);
     await done;
 
     const top = host.getBoundingClientRect().top;
@@ -157,9 +158,9 @@ function contentHeight(c: HTMLCanvasElement) {
   return 0;
 }
 
-/** Tạo file PDF (Blob) từ bytes của file Guitar Pro / MusicXML */
-export async function scoreToPdf(bytes: Uint8Array, opts: ScorePdfOptions): Promise<Blob> {
-  const rows = await renderRows(bytes, opts);
+/** Tạo file PDF (Blob) từ phần nhạc của bài (file Guitar Pro / MusicXML đã mã hoá, hoặc alphaTex) */
+export async function scoreToPdf(notation: string, opts: ScorePdfOptions): Promise<Blob> {
+  const rows = await renderRows(notation, opts);
   if (!rows.length) throw new Error("empty render");
   const header = headerRow(opts.title.trim(), opts.artist.trim());
   if (header) rows.unshift(header);
