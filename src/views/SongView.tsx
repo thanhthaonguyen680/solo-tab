@@ -6,22 +6,42 @@ import { buttonPrimary } from "@/components/buttons";
 import { TabPlayer } from "@/components/TabPlayer";
 import { site } from "@/config/site";
 import { getNotation } from "@/data/notation";
-import { alternates, dict, paths, type Dict, type Lang } from "@/i18n";
+import { alternates, dict, paths, type Dict, type Lang, type SongSeo } from "@/i18n";
 import { canViewSong } from "@/lib/access";
-import type { Sheet } from "@/lib/song-model";
+import type { Sheet, Song } from "@/lib/song-model";
 import { allSongSlugs, getSong } from "@/lib/songs";
 
 export async function songParams() {
   return (await allSongSlugs()).map((slug) => ({ slug }));
 }
 
+/** Thông tin bài cho tiêu đề / mô tả trang: capo và fingerstyle đọc từ tag ("Capo 4", "Fingerstyle") */
+function songSeo(song: Song, interactive: boolean): SongSeo {
+  const capo = song.tags.map((t) => t.match(/^capo\s*(\d{1,2})$/i)?.[1]).find(Boolean);
+  return {
+    title: song.title,
+    artist: song.artist,
+    level: song.level,
+    bpm: song.bpm,
+    capo: capo ? Number(capo) : undefined,
+    fingerstyle: song.tags.some((t) => /fingerstyle/i.test(t)),
+    interactive,
+  };
+}
+
 export async function songMetadata(lang: Lang, slug: string): Promise<Metadata> {
   const song = await getSong(slug);
   if (!song) return {};
+  const t = dict[lang].song;
+  const seo = songSeo(song, Boolean(await getNotation(song)));
+  const title = t.metaTitle(seo);
+  const description = t.metaDescription(seo);
+  const url = paths.song(lang, song.slug);
   return {
-    title: song.title,
-    description: dict[lang].song.metaDescription(song.title, song.artist),
+    title,
+    description,
     alternates: alternates(lang, paths.song("vi", song.slug), paths.song("en", song.slug)),
+    openGraph: { type: "article", title, description, url, siteName: site.name },
   };
 }
 
@@ -54,6 +74,8 @@ export async function SongView({ lang, slug }: { lang: Lang; slug: string }) {
         </div>
         <h1 className="text-4xl sm:text-5xl">{song.title}</h1>
         {song.artist && <p className="text-lg text-muted">{song.artist}</p>}
+        {/* Đoạn giới thiệu bằng chữ — tab vẽ bằng JavaScript nên Google cần chữ này để hiểu trang nói về gì */}
+        <p className="max-w-2xl text-soft">{t.song.intro(songSeo(song, Boolean(notation)))}</p>
         {song.authorName && (
           <p className="text-sm text-muted">
             {t.song.tabBy}{" "}

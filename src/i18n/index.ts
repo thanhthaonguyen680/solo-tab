@@ -8,6 +8,22 @@
 import { formatVnd } from "@/config/site";
 import type { Level } from "@/lib/song-model";
 
+/** Thông tin bài dùng cho tiêu đề / mô tả trang (SEO) và đoạn giới thiệu dưới tên bài */
+export type SongSeo = {
+  title: string;
+  artist?: string;
+  level: Level;
+  bpm?: number;
+  /** Số phím capo, lấy từ tag "Capo N" */
+  capo?: number;
+  fingerstyle: boolean;
+  /** Bài có tab tương tác (phát nhạc, chỉnh tempo, lặp đoạn) */
+  interactive: boolean;
+};
+
+const LEVEL_VI: Record<Level, string> = { "Dễ": "dễ", "Vừa": "vừa", "Khó": "khó" };
+const LEVEL_EN: Record<Level, string> = { "Dễ": "easy", "Vừa": "medium", "Khó": "hard" };
+
 export const LANGS = ["vi", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 
@@ -57,7 +73,22 @@ const vi = {
   },
   song: {
     back: "← Tất cả bài",
-    metaDescription: (title: string, artist?: string) => `Tab guitar ${title}${artist ? ` — ${artist}` : ""}`,
+    // Người ta hay tìm "tab guitar <tên bài>" → đưa cụm này vào tiêu đề và mô tả trang
+    metaTitle: (s: SongSeo) =>
+      `${s.title} – Tab Guitar Solo${s.fingerstyle ? " Fingerstyle" : ""}${s.capo ? ` (Capo ${s.capo})` : ""}`,
+    metaDescription: (s: SongSeo) =>
+      `Tab guitar solo ${s.title}${s.artist ? ` – ${s.artist}` : ""}` +
+      [s.fingerstyle && "fingerstyle", s.capo && `capo ${s.capo}`, `độ khó ${LEVEL_VI[s.level]}`, s.bpm && `tempo ${s.bpm} bpm`]
+        .filter(Boolean)
+        .map((x) => `, ${x}`)
+        .join("") +
+      "." +
+      (s.interactive ? " Tab tương tác: nghe nhạc mẫu, chỉnh tempo, lặp đoạn khó để tập theo." : ""),
+    intro: (s: SongSeo) =>
+      `Tab guitar solo ${s.title}${s.artist ? ` của ${s.artist}` : ""}` +
+      `${s.fingerstyle ? ", chơi fingerstyle" : ""}${s.capo ? ` với capo ${s.capo}` : ""}. ` +
+      `Độ khó ${LEVEL_VI[s.level]}${s.bpm ? `, tempo ${s.bpm} bpm` : ""}.` +
+      (s.interactive ? " Bấm phát để nghe tab, giảm tempo hoặc lặp lại đoạn khó để tập theo." : ""),
     tabBy: "Soạn tab bởi",
     level: "Độ khó",
     key: "Tông",
@@ -148,7 +179,20 @@ const en: Dict = {
   },
   song: {
     back: "← All songs",
-    metaDescription: (title, artist) => `${title}${artist ? ` by ${artist}` : ""} — guitar tab`,
+    metaTitle: (s) => `${s.title} – Guitar Solo Tab${s.fingerstyle ? " Fingerstyle" : ""}${s.capo ? ` (Capo ${s.capo})` : ""}`,
+    metaDescription: (s) =>
+      `${s.title}${s.artist ? ` by ${s.artist}` : ""} guitar solo tab` +
+      [s.fingerstyle && "fingerstyle", s.capo && `capo ${s.capo}`, `${LEVEL_EN[s.level]} level`, s.bpm && `${s.bpm} bpm`]
+        .filter(Boolean)
+        .map((x) => `, ${x}`)
+        .join("") +
+      "." +
+      (s.interactive ? " Interactive tab: listen, slow down the tempo and loop the hard parts while you practise." : ""),
+    intro: (s) =>
+      `Guitar solo tab for ${s.title}${s.artist ? ` by ${s.artist}` : ""}` +
+      `${s.fingerstyle ? ", played fingerstyle" : ""}${s.capo ? ` with a capo on fret ${s.capo}` : ""}. ` +
+      `Level: ${LEVEL_EN[s.level]}${s.bpm ? `, tempo ${s.bpm} bpm` : ""}.` +
+      (s.interactive ? " Press play to hear the tab, slow it down or loop the hard parts while you practise." : ""),
     tabBy: "Tab by",
     level: "Level",
     key: "Key",
