@@ -90,15 +90,8 @@ const vi = {
     editMore: "← Sửa tiếp",
     discard: "Bỏ tab này",
     confirmDiscard: "Bỏ tab vừa chép?",
-    credit: (
-      <>
-        Model: Guitab (
-        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
-          CC BY-NC-SA 4.0
-        </a>
-        )
-      </>
-    ),
+    // Không gắn link: URL giấy phép nằm trong tooltip (CC BY-NC-SA yêu cầu ghi tên model + giấy phép)
+    credit: <span title="https://creativecommons.org/licenses/by-nc-sa/4.0/">Model: Guitab (CC BY-NC-SA 4.0)</span>,
   },
   upload: {
     heading: "Tải file lên",
@@ -243,15 +236,8 @@ const en: ContributeText = {
     editMore: "← Keep editing",
     discard: "Discard this tab",
     confirmDiscard: "Discard this transcribed tab?",
-    credit: (
-      <>
-        Model: Guitab (
-        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
-          CC BY-NC-SA 4.0
-        </a>
-        )
-      </>
-    ),
+    // Không gắn link: URL giấy phép nằm trong tooltip (CC BY-NC-SA yêu cầu ghi tên model + giấy phép)
+    credit: <span title="https://creativecommons.org/licenses/by-nc-sa/4.0/">Model: Guitab (CC BY-NC-SA 4.0)</span>,
   },
   upload: {
     heading: "Upload a file",
