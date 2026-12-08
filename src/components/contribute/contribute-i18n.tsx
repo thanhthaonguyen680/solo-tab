@@ -92,11 +92,7 @@ const vi = {
     confirmDiscard: "Bỏ tab vừa chép?",
     credit: (
       <>
-        Model:{" "}
-        <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
-          Guitab
-        </a>{" "}
-        (
+        Model: Guitab (
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
           CC BY-NC-SA 4.0
         </a>
@@ -249,11 +245,7 @@ const en: ContributeText = {
     confirmDiscard: "Discard this transcribed tab?",
     credit: (
       <>
-        Model:{" "}
-        <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
-          Guitab
-        </a>{" "}
-        (
+        Model: Guitab (
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
           CC BY-NC-SA 4.0
         </a>
