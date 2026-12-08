@@ -92,15 +92,15 @@ const vi = {
     confirmDiscard: "Bỏ tab vừa chép?",
     credit: (
       <>
-        Chép tab bằng{" "}
+        Model:{" "}
         <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
           Guitab
         </a>{" "}
-        của Daniele Morotti — code theo giấy phép MIT, model theo{" "}
+        (
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
           CC BY-NC-SA 4.0
         </a>
-        .
+        )
       </>
     ),
   },
@@ -249,15 +249,15 @@ const en: ContributeText = {
     confirmDiscard: "Discard this transcribed tab?",
     credit: (
       <>
-        Transcribed with{" "}
+        Model:{" "}
         <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
           Guitab
         </a>{" "}
-        by Daniele Morotti — code under the MIT licence, model under{" "}
+        (
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
           CC BY-NC-SA 4.0
         </a>
-        .
+        )
       </>
     ),
   },
