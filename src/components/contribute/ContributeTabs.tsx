@@ -2,16 +2,17 @@
 
 import { useState } from "react";
 import type { Lang } from "@/i18n";
+import { AudioToTab } from "./AudioToTab";
 import { ComposeTab } from "./ComposeTab";
 import { contributeText } from "./contribute-i18n";
 import { ContributeUploader } from "./ContributeUploader";
 import { GpToPdfTab } from "./GpToPdfTab";
 
-const TABS = ["file", "compose", "pdf"] as const;
+const TABS = ["file", "compose", "audio", "pdf"] as const;
 type TabId = (typeof TABS)[number];
 
 /**
- * Hai cách đóng góp + công cụ đổi file Guitar Pro sang PDF. Cả hai khung luôn được giữ (chỉ ẩn đi) → chuyển qua lại không mất bài đang soạn / file đã đọc.
+ * Ba cách đóng góp (tải file, tự soạn, chép từ audio) + công cụ đổi file Guitar Pro sang PDF. Cả hai khung luôn được giữ (chỉ ẩn đi) → chuyển qua lại không mất bài đang soạn / file đã đọc.
  */
 export function ContributeTabs({ lang }: { lang: Lang }) {
   const t = contributeText[lang].tabs;
@@ -27,7 +28,7 @@ export function ContributeTabs({ lang }: { lang: Lang }) {
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-accent/40 bg-surface p-5" aria-label={t.region}>
-      <div role="tablist" aria-label={t.list} className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-bg p-1" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={t.list} className="grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-xl border border-line bg-bg p-1" onKeyDown={onKeyDown}>
         {TABS.map((id) => {
           const on = id === active;
           return (
@@ -59,7 +60,15 @@ export function ContributeTabs({ lang }: { lang: Lang }) {
           aria-labelledby={`contribute-tab-${id}`}
           hidden={id !== active}
         >
-          {id === "file" ? <ContributeUploader lang={lang} /> : id === "compose" ? <ComposeTab lang={lang} /> : <GpToPdfTab lang={lang} />}
+          {id === "file" ? (
+            <ContributeUploader lang={lang} />
+          ) : id === "compose" ? (
+            <ComposeTab lang={lang} />
+          ) : id === "audio" ? (
+            <AudioToTab lang={lang} />
+          ) : (
+            <GpToPdfTab lang={lang} />
+          )}
         </div>
       ))}
     </section>

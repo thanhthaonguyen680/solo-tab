@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Guitab chép nguyên từ repo gốc (public/guitab/README.md)
+    "public/guitab/**",
   ]),
 ]);
 
