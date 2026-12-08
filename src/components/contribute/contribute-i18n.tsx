@@ -18,6 +18,7 @@ const vi = {
     file: { label: "Tải file lên", hint: "Guitar Pro, PDF, MusicXML" },
     compose: { label: "Tự soạn tab", hint: "Soạn thoải mái ngay tại đây" },
     pdf: { label: "Đổi sang PDF", hint: "Guitar Pro → PDF để in" },
+    audio: { label: "Audio → Tab", hint: "Thu âm → tab nháp (AI)" },
   },
   pdf: {
     heading: "Đổi file Guitar Pro sang PDF",
@@ -41,6 +42,67 @@ const vi = {
     making: "Đang tạo PDF…",
     made: (name: string) => `✓ Đã tải về “${name}”.`,
     makeFail: "Không tạo được PDF từ file này. Thử lại hoặc chọn track khác nhé.",
+  },
+  audio: {
+    heading: "Chuyển audio thành tab",
+    intro: (
+      <>
+        Chọn <B>bản thu guitar độc tấu</B> (mp3, wav, m4a, video…) để AI chép ra <B>tab nháp</B>. Kết quả cần chỉnh lại bằng tai — sửa ngay
+        trong trình soạn rồi gửi, hoặc tải file .gp5 về. Audio được xử lý ngay trên máy bạn, không gửi lên server.
+      </>
+    ),
+    pick: "Chọn file audio",
+    pickOther: "Chọn file khác",
+    wrongType: "Chọn file audio hoặc video (mp3, wav, m4a, ogg, mp4…).",
+    tooBig: (mb: number) => `File quá lớn (tối đa ${mb} MB) — cắt ngắn đoạn cần chép rồi thử lại nhé.`,
+    name: "Tên bài",
+    model: "Model",
+    models: {
+      E25: "Cân bằng (20 MB) — tốt nhất với bản thu điện thoại",
+      E24: "Nhẹ, nhanh (9 MB)",
+      E19: "Lớn (84 MB) — máy mạnh",
+    } as Record<string, string>,
+    capo: "Capo",
+    noCapo: "Không",
+    fingering: "Thế bấm",
+    fingeringOption: { model: "Như người chơi", auto: "Gọn gàng", low: "Ưu tiên thế thấp" },
+    chords: "Ghi tên hợp âm (gợi ý, đúng khoảng 3/4)",
+    firstRun: "Lần đầu dùng cần tải model (vài chục MB) — những lần sau trình duyệt giữ sẵn.",
+    go: "Chép tab",
+    working: "Đang chép tab…",
+    stage: {
+      read: "Đang đọc audio…",
+      download: "Đang tải model…",
+      load: "Đang nạp model…",
+      features: "Đang phân tích âm thanh…",
+      model: "Đang nhận nốt…",
+      beats: "Đang tìm nhịp…",
+      chords: "Đang tìm hợp âm…",
+    } as Record<string, string>,
+    readFail: "Không đọc được file audio này. Thử đổi sang mp3 hoặc wav nhé.",
+    fail: (msg: string) => `Không chép được tab: ${msg}`,
+    done: (notes: number, tempo: number, seconds: number) =>
+      `🎸 Xong trong ${seconds} giây · ${notes} nốt · ♩ = ${tempo}. Đây là bản nháp — nghe thử và sửa những chỗ chưa đúng nhé.`,
+    edit: "Sửa trong trình soạn",
+    download: "Tải file .gp5",
+    again: "Chép lại với tuỳ chọn khác",
+    finished: "🎸 Tab đã sửa xong. Nghe lại lần cuối, điền thông tin bài rồi gửi.",
+    editMore: "← Sửa tiếp",
+    discard: "Bỏ tab này",
+    confirmDiscard: "Bỏ tab vừa chép?",
+    credit: (
+      <>
+        Chép tab bằng{" "}
+        <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
+          Guitab
+        </a>{" "}
+        của Daniele Morotti — code theo giấy phép MIT, model theo{" "}
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
+          CC BY-NC-SA 4.0
+        </a>
+        .
+      </>
+    ),
   },
   upload: {
     heading: "Tải file lên",
@@ -113,6 +175,7 @@ const en: ContributeText = {
     file: { label: "Upload a file", hint: "Guitar Pro, PDF, MusicXML" },
     compose: { label: "Compose a tab", hint: "Write it right here" },
     pdf: { label: "Convert to PDF", hint: "Guitar Pro → printable PDF" },
+    audio: { label: "Audio → Tab", hint: "Recording → draft tab (AI)" },
   },
   pdf: {
     heading: "Convert a Guitar Pro file to PDF",
@@ -136,6 +199,67 @@ const en: ContributeText = {
     making: "Creating PDF…",
     made: (name: string) => `✓ Downloaded “${name}”.`,
     makeFail: "Couldn't create a PDF from this file. Try again or pick another track.",
+  },
+  audio: {
+    heading: "Turn a recording into a tab",
+    intro: (
+      <>
+        Pick a <B>solo guitar recording</B> (mp3, wav, m4a, video…) and the AI writes out a <B>draft tab</B>. Expect to fix it by ear — edit
+        it right in the editor and send it, or download the .gp5 file. The audio is processed on your device and never uploaded.
+      </>
+    ),
+    pick: "Choose an audio file",
+    pickOther: "Choose another file",
+    wrongType: "Choose an audio or video file (mp3, wav, m4a, ogg, mp4…).",
+    tooBig: (mb) => `That file is too big (max ${mb} MB) — trim it to the part you need and try again.`,
+    name: "Song title",
+    model: "Model",
+    models: {
+      E25: "Balanced (20 MB) — best on phone recordings",
+      E24: "Light and fast (9 MB)",
+      E19: "Large (84 MB) — for fast computers",
+    },
+    capo: "Capo",
+    noCapo: "None",
+    fingering: "Fingering",
+    fingeringOption: { model: "As played", auto: "Tidy", low: "Low position" },
+    chords: "Chord names (suggestions, about 3 in 4 right)",
+    firstRun: "The first run downloads the model (a few dozen MB) — after that your browser keeps it.",
+    go: "Transcribe",
+    working: "Transcribing…",
+    stage: {
+      read: "Reading the audio…",
+      download: "Downloading the model…",
+      load: "Loading the model…",
+      features: "Analysing the sound…",
+      model: "Finding the notes…",
+      beats: "Finding the beat…",
+      chords: "Finding the chords…",
+    },
+    readFail: "Couldn't read this audio file. Try converting it to mp3 or wav.",
+    fail: (msg) => `Couldn't transcribe: ${msg}`,
+    done: (notes, tempo, seconds) =>
+      `🎸 Done in ${seconds} s · ${notes} ${notes === 1 ? "note" : "notes"} · ♩ = ${tempo}. This is a draft — have a listen and fix what's off.`,
+    edit: "Edit in the editor",
+    download: "Download .gp5",
+    again: "Try other settings",
+    finished: "🎸 Your tab is ready. Have one last listen, fill in the details and send it.",
+    editMore: "← Keep editing",
+    discard: "Discard this tab",
+    confirmDiscard: "Discard this transcribed tab?",
+    credit: (
+      <>
+        Transcribed with{" "}
+        <a href="https://github.com/DanieleMorotti/guitab" target="_blank" rel="noopener" className="underline hover:text-text">
+          Guitab
+        </a>{" "}
+        by Daniele Morotti — code under the MIT licence, model under{" "}
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" className="underline hover:text-text">
+          CC BY-NC-SA 4.0
+        </a>
+        .
+      </>
+    ),
   },
   upload: {
     heading: "Upload a file",
