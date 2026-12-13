@@ -24,8 +24,7 @@ const vi = {
     heading: "Đổi file Guitar Pro sang PDF",
     intro: (
       <>
-        Chọn <B>file Guitar Pro</B> (.gp, .gp5, .gpx…) hoặc MusicXML để tải về bản <B>PDF khổ A4</B> — in ra tập hay gửi cho bạn bè. File
-        được xử lý ngay trên máy bạn, không gửi lên server.
+        Chọn <B>file Guitar Pro</B> (.gp, .gp5, .gpx…) hoặc MusicXML để tải về bản <B>PDF khổ A4</B> — in ra tập hay gửi cho bạn bè.
       </>
     ),
     pick: "Chọn file Guitar Pro",
@@ -170,8 +169,7 @@ const en: ContributeText = {
     heading: "Convert a Guitar Pro file to PDF",
     intro: (
       <>
-        Pick a <B>Guitar Pro file</B> (.gp, .gp5, .gpx…) or MusicXML to download an <B>A4 PDF</B> — print it for practice or share it. The
-        file is processed on your device and never uploaded.
+        Pick a <B>Guitar Pro file</B> (.gp, .gp5, .gpx…) or MusicXML to download an <B>A4 PDF</B> — print it for practice or share it.
       </>
     ),
     pick: "Choose a Guitar Pro file",
