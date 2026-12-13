@@ -48,7 +48,7 @@ const vi = {
     intro: (
       <>
         Chọn <B>bản thu guitar độc tấu</B> (mp3, wav, m4a, video…) để AI chép ra <B>tab nháp</B>. Kết quả cần chỉnh lại bằng tai — sửa ngay
-        trong trình soạn rồi gửi, hoặc tải file .gp5 về. Audio được xử lý ngay trên máy bạn, không gửi lên server.
+        trong trình soạn rồi gửi, hoặc tải file .gp5 về.
       </>
     ),
     pick: "Chọn file audio",
@@ -194,7 +194,7 @@ const en: ContributeText = {
     intro: (
       <>
         Pick a <B>solo guitar recording</B> (mp3, wav, m4a, video…) and the AI writes out a <B>draft tab</B>. Expect to fix it by ear — edit
-        it right in the editor and send it, or download the .gp5 file. The audio is processed on your device and never uploaded.
+        it right in the editor and send it, or download the .gp5 file.
       </>
     ),
     pick: "Choose an audio file",
